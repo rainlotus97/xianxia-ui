@@ -1,0 +1,41 @@
+{
+  "name": "@xianxia/ui",
+  "version": "1.0.0",
+  "description": "仙侠风游戏 UI 组件库",
+  "type": "module",
+  "main": "./dist/xianxia-ui.umd.js",
+  "module": "./dist/xianxia-ui.es.js",
+  "types": "./dist/index.d.ts",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rainlotus97/xianxia-ui.git"
+  },
+  "bugs": {
+    "url": "https://github.com/rainlotus97/xianxia-ui/issues"
+  },
+  "homepage": "https://github.com/rainlotus97/xianxia-ui#readme",
+  "exports": {
+    ".": {
+      "import": "./dist/xianxia-ui.es.js",
+      "require": "./dist/xianxia-ui.umd.js"
+    },
+    "./style.css": "./dist/style.css"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "vue": "^3.4.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.0.0",
+    "typescript": "^5.3.0",
+    "vite": "^5.0.0",
+    "vue-tsc": "^3.3.6"
+  }
+}

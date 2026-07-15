@@ -1,0 +1,162 @@
+{
+  "name": "default",
+  "version": "1.0.0",
+  "atlasPath": "/atlas-full-atlas-components-v1.png",
+  "atlasSize": {
+    "width": 1254,
+    "height": 1254
+  },
+  "assets": {
+    "button.primary": {
+      "type": "9slice",
+      "sprite": {
+        "x": 87,
+        "y": 77,
+        "width": 599,
+        "height": 223
+      },
+      "defaultSize": "16rem",
+      "minSize": "12rem",
+      "category": "button",
+      "fit": "stretch-x",
+      "contentInset": {
+        "top": 82,
+        "right": 116,
+        "bottom": 82,
+        "left": 116
+      },
+      "textOffset": {
+        "y": 8
+      },
+      "contentAlign": "center",
+      "slice": {
+        "top": 70,
+        "right": 100,
+        "bottom": 70,
+        "left": 100
+      }
+    },
+    "button.small": {
+      "type": "9slice",
+      "sprite": {
+        "x": 780,
+        "y": 35,
+        "width": 350,
+        "height": 350
+      },
+      "defaultSize": "7rem",
+      "minSize": "6rem",
+      "category": "button",
+      "fit": "stretch-both",
+      "contentInset": {
+        "top": 110,
+        "right": 110,
+        "bottom": 110,
+        "left": 110
+      },
+      "textOffset": {
+        "y": 4
+      },
+      "contentAlign": "center",
+      "slice": {
+        "top": 95,
+        "right": 95,
+        "bottom": 95,
+        "left": 95
+      }
+    },
+    "panel.square": {
+      "type": "9slice",
+      "sprite": {
+        "x": 780,
+        "y": 35,
+        "width": 350,
+        "height": 350
+      },
+      "defaultSize": "22rem",
+      "minSize": "16rem",
+      "category": "panel",
+      "fit": "stretch-both",
+      "contentInset": {
+        "top": 122,
+        "right": 118,
+        "bottom": 122,
+        "left": 118
+      },
+      "contentAlign": "center",
+      "slice": {
+        "top": 95,
+        "right": 95,
+        "bottom": 95,
+        "left": 95
+      }
+    },
+    "card.feature": {
+      "type": "9slice",
+      "sprite": {
+        "x": 20,
+        "y": 360,
+        "width": 640,
+        "height": 320
+      },
+      "defaultSize": "26rem",
+      "minSize": "20rem",
+      "category": "card",
+      "fit": "stretch-both",
+      "contentInset": {
+        "top": 102,
+        "right": 98,
+        "bottom": 102,
+        "left": 108
+      },
+      "contentAlign": "start",
+      "slice": {
+        "top": 70,
+        "right": 70,
+        "bottom": 70,
+        "left": 70
+      }
+    },
+    "panel.announcement": {
+      "type": "9slice",
+      "sprite": {
+        "x": 640,
+        "y": 350,
+        "width": 620,
+        "height": 320
+      },
+      "defaultSize": "32rem",
+      "minSize": "26rem",
+      "category": "panel",
+      "fit": "stretch-x",
+      "contentInset": {
+        "top": 170,
+        "right": 125,
+        "bottom": 118,
+        "left": 125
+      },
+      "textOffset": {
+        "y": 6
+      },
+      "contentAlign": "center",
+      "slice": {
+        "top": 125,
+        "right": 95,
+        "bottom": 90,
+        "left": 95
+      }
+    },
+    "decoration.crane": {
+      "type": "fixed-aspect",
+      "sprite": {
+        "x": 700,
+        "y": 700,
+        "width": 280,
+        "height": 300
+      },
+      "defaultSize": "10rem",
+      "category": "decoration",
+      "fit": "fixed-aspect"
+    }
+  }
+}

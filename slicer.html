@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8" />
+<title>简易 9-Slice 裁切工具</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, sans-serif;
+  background: #1a1a1a;
+  color: #fff;
+  overflow: hidden;
+  height: 100vh;
+}
+
+.container {
+  display: flex;
+  height: 100vh;
+}
+
+/* 左侧画布 */
+.canvas-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: #2a2a2a;
+  position: relative;
+  overflow: hidden;
+}
+
+.toolbar {
+  padding: 12px;
+  background: #1a1a1a;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  border-bottom: 1px solid #3a3a3a;
+}
+
+.toolbar button {
+  padding: 8px 16px;
+  background: #3a3a3a;
+  border: none;
+  color: #fff;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.toolbar button:hover { background: #4a4a4a; }
+.toolbar button.active { background: #0066ff; }
+
+.toolbar .info {
+  margin-left: auto;
+  font-size: 12px;
+  color: #999;
+}
+
+.canvas-wrapper {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#canvas {
+  display: block;
+  cursor: crosshair;
+}
+
+/* 选择框（绝对定位在画布上） */
+.selection-box {
+  position: absolute;
+  border: 2px solid #0066ff;
+  box-shadow: 0 0 0 9999px rgba(0,0,0,0.5);
+  pointer-events: none;
+}
+
+.selection-box .close-btn {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  width: 20px;
+  height: 20px;
+  background: #ff4444;
+  border-radius: 50%;
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  pointer-events: all;
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+}
+
+.selection-box .handles {
+  pointer-events: all;
+}
+
+.selection-box .handle {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: #0066ff;
+  border: 1px solid #fff;
+}
+
+.handle.nw { top: -4px; left: -4px; cursor: nw-resize; }
+.handle.ne { top: -4px; right: -4px; cursor: ne-resize; }
+.handle.sw { bottom: -4px; left: -4px; cursor: sw-resize; }
+.handle.se { bottom: -4px; right: -4px; cursor: se-resize; }
+
+/* 9-slice 辅助线 */
+.slice-guides {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.slice-line {
+  position: absolute;
+  background: #ff6b6b;
+  pointer-events: all;
+}
+
+.slice-line.h { height: 2px; left: 0; right: 0; cursor: ns-resize; }
+.slice-line.v { width: 2px; top: 0; bottom: 0; cursor: ew-resize; }
+
+.slice-line::after {
+  content: attr(data-label);
+  position: absolute;
+  background: #ff6b6b;
+  padding: 2px 6px;
+  font-size: 10px;
+  white-space: nowrap;
+  border-radius: 3px;
+}
+
+.slice-line.h::after { left: 50%; transform: translate(-50%, -20px); }
+.slice-line.v::after { top: 50%; transform: translate(8px, -50%); }
+
+/* 右侧面板 */
+.panel {
+  width: 320px;
+  background: #1a1a1a;
+  border-left: 1px solid #3a3a3a;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.section {
+  padding: 16px;
+  border-bottom: 1px solid #3a3a3a;
+}
+
+.section h3 {
+  font-size: 13px;
+  color: #999;
+  margin-bottom: 12px;
+  text-transform: uppercase;
+}
+
+.form-group {
+  margin-bottom: 12px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 12px;
+  color: #999;
+  margin-bottom: 4px;
+}
+
+.form-group input, .form-group select {
+  width: 100%;
+  padding: 8px;
+  background: #2a2a2a;
+  border: 1px solid #3a3a3a;
+  color: #fff;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.form-row-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.btn-primary {
+  width: 100%;
+  padding: 10px;
+  background: #0066ff;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.btn-primary:hover { background: #0052cc; }
+
+.btn-secondary {
+  background: #3a3a3a;
+}
+
+.btn-secondary:hover { background: #4a4a4a; }
+
+.component-list {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.component-item {
+  padding: 12px;
+  border-bottom: 1px solid #2a2a2a;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.component-item:hover { background: #2a2a2a; }
+.component-item.active { background: #0066ff; }
+
+.component-item strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.hint {
+  font-size: 11px;
+  color: #666;
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+.preview-box {
+  width: 100%;
+  height: 120px;
+  background: #2a2a2a;
+  border: 1px solid #3a3a3a;
+  border-radius: 4px;
+  margin-top: 8px;
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <!-- 左侧画布区域 -->
+  <div class="canvas-area">
+    <div class="toolbar">
+      <button id="zoomIn">放大 (+)</button>
+      <button id="zoomOut">缩小 (-)</button>
+      <button id="resetView">重置视图</button>
+      <div class="info">
+        <span id="zoomLevel">100%</span> |
+        <span id="cursorPos">0, 0</span>
+      </div>
+    </div>
+
+    <div class="canvas-wrapper" id="canvasWrapper">
+      <canvas id="canvas"></canvas>
+      <!-- 选择框动态创建 -->
+    </div>
+
+    <div style="padding: 8px; background: #1a1a1a; font-size: 11px; color: #666; border-top: 1px solid #3a3a3a;">
+      💡 拖拽框选区域 | Shift+滚轮缩放 | 空格+拖拽平移
+    </div>
+  </div>
+
+  <!-- 右侧控制面板 -->
+  <div class="panel">
+    <div class="section">
+      <h3>组件信息</h3>
+      <div class="form-group">
+        <label>名称</label>
+        <input type="text" id="name" placeholder="自动生成" />
+      </div>
+      <div class="form-group">
+        <label>Token</label>
+        <input type="text" id="token" placeholder="自动生成" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>类型</label>
+          <select id="type">
+            <option value="9slice">9-Slice</option>
+            <option value="fixed">固定</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>分类</label>
+          <select id="category">
+            <option value="button">Button</option>
+            <option value="panel">Panel</option>
+            <option value="card">Card</option>
+            <option value="decoration">Decoration</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>默认尺寸</label>
+        <input type="text" id="defaultSize" value="16rem" />
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>裁切区域</h3>
+      <div class="form-row">
+        <div class="form-group">
+          <label>X</label>
+          <input type="number" id="x" readonly />
+        </div>
+        <div class="form-group">
+          <label>Y</label>
+          <input type="number" id="y" readonly />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>宽</label>
+          <input type="number" id="w" readonly />
+        </div>
+        <div class="form-group">
+          <label>高</label>
+          <input type="number" id="h" readonly />
+        </div>
+      </div>
+      <p class="hint">拖拽画布框选区域</p>
+    </div>
+
+    <div class="section" id="sliceSection">
+      <h3>9-Slice 边距</h3>
+      <div class="form-row-4">
+        <div class="form-group">
+          <label>上</label>
+          <input type="number" id="sliceTop" value="60" />
+        </div>
+        <div class="form-group">
+          <label>右</label>
+          <input type="number" id="sliceRight" value="80" />
+        </div>
+        <div class="form-group">
+          <label>下</label>
+          <input type="number" id="sliceBottom" value="60" />
+        </div>
+        <div class="form-group">
+          <label>左</label>
+          <input type="number" id="sliceLeft" value="80" />
+        </div>
+      </div>
+      <canvas id="preview" class="preview-box"></canvas>
+    </div>
+
+    <div class="section">
+      <button class="btn-primary" id="saveBtn">保存组件</button>
+      <button class="btn-primary btn-secondary" id="exportBtn">导出配置</button>
+    </div>
+
+    <div class="section" style="flex: 1; padding: 0;">
+      <div style="padding: 16px; border-bottom: 1px solid #3a3a3a;">
+        <h3 style="margin: 0;">已保存 (<span id="count">0</span>)</h3>
+      </div>
+      <div class="component-list" id="list"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const wrapper = document.getElementById('canvasWrapper');
+const previewCanvas = document.getElementById('preview');
+const previewCtx = previewCanvas.getContext('2d');
+
+// 状态
+let img = null;
+let scale = 1;
+let offsetX = 0, offsetY = 0;
+let isDragging = false;
+let dragStart = { x: 0, y: 0 };
+let selection = null; // { x, y, w, h } 原图坐标
+let selectionBox = null;
+let components = [];
+let nameCounters = { button: 0, panel: 0, card: 0, decoration: 0 };
+
+// 加载 Atlas
+const atlasImg = new Image();
+atlasImg.onload = () => {
+  img = atlasImg;
+  canvas.width = 800;
+  canvas.height = 600;
+  resetView();
+  render();
+};
+atlasImg.src = '/atlas-full-atlas-components-v1.png';
+
+// 重置视图
+function resetView() {
+  if (!img) return;
+  const scaleW = 800 / img.width;
+  const scaleH = 600 / img.height;
+  scale = Math.min(scaleW, scaleH, 1) * 0.9;
+  offsetX = (800 - img.width * scale) / 2;
+  offsetY = (600 - img.height * scale) / 2;
+  updateZoomDisplay();
+  render();
+}
+
+// 渲染画布
+function render() {
+  if (!img) return;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  ctx.translate(offsetX, offsetY);
+  ctx.scale(scale, scale);
+  ctx.drawImage(img, 0, 0);
+  ctx.restore();
+  updateSelectionBox();
+}
+
+// 画布坐标 → 原图坐标
+function canvasToImage(x, y) {
+  return {
+    x: (x - offsetX) / scale,
+    y: (y - offsetY) / scale
+  };
+}
+
+// 原图坐标 → 画布坐标
+function imageToCanvas(x, y) {
+  return {
+    x: x * scale + offsetX,
+    y: y * scale + offsetY
+  };
+}
+
+// 鼠标事件
+let selectStart = null;
+
+canvas.addEventListener('mousedown', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+
+  if (e.shiftKey || e.button === 1) {
+    // 平移
+    isDragging = true;
+    dragStart = { x: mx - offsetX, y: my - offsetY };
+  } else {
+    // 框选
+    closeSelection();
+    selectStart = canvasToImage(mx, my);
+  }
+});
+
+canvas.addEventListener('mousemove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+
+  // 更新光标位置显示
+  const imgPos = canvasToImage(mx, my);
+  document.getElementById('cursorPos').textContent =
+    `${Math.round(imgPos.x)}, ${Math.round(imgPos.y)}`;
+
+  if (isDragging) {
+    offsetX = mx - dragStart.x;
+    offsetY = my - dragStart.y;
+    render();
+  } else if (selectStart) {
+    const current = canvasToImage(mx, my);
+    selection = {
+      x: Math.round(Math.min(selectStart.x, current.x)),
+      y: Math.round(Math.min(selectStart.y, current.y)),
+      w: Math.round(Math.abs(current.x - selectStart.x)),
+      h: Math.round(Math.abs(current.y - selectStart.y))
+    };
+    updateSelectionBox();
+    updateForm();
+  }
+});
+
+canvas.addEventListener('mouseup', () => {
+  isDragging = false;
+  selectStart = null;
+  if (selection && selection.w > 10 && selection.h > 10) {
+    createSelectionBox();
+    autoFillName();
+    updatePreview();
+  }
+});
+
+// 缩放
+canvas.addEventListener('wheel', (e) => {
+  if (!e.shiftKey) return;
+  e.preventDefault();
+
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+
+  const oldScale = scale;
+  scale *= e.deltaY < 0 ? 1.1 : 0.9;
+  scale = Math.max(0.1, Math.min(5, scale));
+
+  // 以鼠标为中心缩放
+  offsetX = mx - (mx - offsetX) * (scale / oldScale);
+  offsetY = my - (my - offsetY) * (scale / oldScale);
+
+  updateZoomDisplay();
+  render();
+}, { passive: false });
+
+// 创建选择框
+function createSelectionBox() {
+  if (selectionBox) selectionBox.remove();
+
+  selectionBox = document.createElement('div');
+  selectionBox.className = 'selection-box';
+  selectionBox.innerHTML = `
+    <button class="close-btn" onclick="closeSelection()">×</button>
+    <div class="slice-guides" id="sliceGuides"></div>
+  `;
+  wrapper.appendChild(selectionBox);
+  updateSliceGuides();
+}
+
+function updateSelectionBox() {
+  if (!selection || !selectionBox) return;
+
+  const topLeft = imageToCanvas(selection.x, selection.y);
+  const bottomRight = imageToCanvas(selection.x + selection.w, selection.y + selection.h);
+
+  selectionBox.style.left = topLeft.x + 'px';
+  selectionBox.style.top = topLeft.y + 'px';
+  selectionBox.style.width = (bottomRight.x - topLeft.x) + 'px';
+  selectionBox.style.height = (bottomRight.y - topLeft.y) + 'px';
+
+  updateSliceGuides();
+}
+
+function updateSliceGuides() {
+  if (!selectionBox || document.getElementById('type').value !== '9slice') return;
+
+  const guides = document.getElementById('sliceGuides');
+  if (!guides) return;
+
+  const slice = {
+    top: parseInt(document.getElementById('sliceTop').value) || 0,
+    right: parseInt(document.getElementById('sliceRight').value) || 0,
+    bottom: parseInt(document.getElementById('sliceBottom').value) || 0,
+    left: parseInt(document.getElementById('sliceLeft').value) || 0
+  };
+
+  const scaledSlice = {
+    top: slice.top * scale,
+    right: slice.right * scale,
+    bottom: slice.bottom * scale,
+    left: slice.left * scale
+  };
+
+  guides.innerHTML = `
+    <div class="slice-line h" style="top: ${scaledSlice.top}px" data-label="Top ${slice.top}"></div>
+    <div class="slice-line h" style="bottom: ${scaledSlice.bottom}px" data-label="Bottom ${slice.bottom}"></div>
+    <div class="slice-line v" style="left: ${scaledSlice.left}px" data-label="Left ${slice.left}"></div>
+    <div class="slice-line v" style="right: ${scaledSlice.right}px" data-label="Right ${slice.right}"></div>
+  `;
+}
+
+function closeSelection() {
+  if (selectionBox) selectionBox.remove();
+  selectionBox = null;
+  selection = null;
+  updateForm();
+}
+
+// 自动填充名称
+function autoFillName() {
+  const category = document.getElementById('category').value;
+  nameCounters[category]++;
+  const num = nameCounters[category];
+  document.getElementById('name').value = `${category}-${num}`;
+  document.getElementById('token').value = `${category}.${category}${num}`;
+}
+
+// 更新表单
+function updateForm() {
+  if (!selection) {
+    ['x', 'y', 'w', 'h'].forEach(id => document.getElementById(id).value = '');
+    return;
+  }
+  document.getElementById('x').value = selection.x;
+  document.getElementById('y').value = selection.y;
+  document.getElementById('w').value = selection.w;
+  document.getElementById('h').value = selection.h;
+}
+
+// 预览
+function updatePreview() {
+  if (!img || !selection) return;
+
+  const type = document.getElementById('type').value;
+  previewCanvas.width = 280;
+  previewCanvas.height = 120;
+  previewCtx.clearRect(0, 0, 280, 120);
+
+  if (type === '9slice') {
+    const slice = {
+      top: parseInt(document.getElementById('sliceTop').value) || 0,
+      right: parseInt(document.getElementById('sliceRight').value) || 0,
+      bottom: parseInt(document.getElementById('sliceBottom').value) || 0,
+      left: parseInt(document.getElementById('sliceLeft').value) || 0
+    };
+    draw9Slice(previewCtx, 280, 120, slice);
+  } else {
+    const scale = Math.min(280 / selection.w, 120 / selection.h);
+    const w = selection.w * scale;
+    const h = selection.h * scale;
+    previewCtx.drawImage(img, selection.x, selection.y, selection.w, selection.h,
+                         (280 - w) / 2, (120 - h) / 2, w, h);
+  }
+}
+
+function draw9Slice(ctx, targetW, targetH, slice) {
+  const { x, y, w, h } = selection;
+  const { top, right, bottom, left } = slice;
+
+  const regions = [
+    { sx: x, sy: y, sw: left, sh: top, dx: 0, dy: 0, dw: left, dh: top },
+    { sx: x + left, sy: y, sw: w - left - right, sh: top, dx: left, dy: 0, dw: targetW - left - right, dh: top },
+    { sx: x + w - right, sy: y, sw: right, sh: top, dx: targetW - right, dy: 0, dw: right, dh: top },
+    { sx: x, sy: y + top, sw: left, sh: h - top - bottom, dx: 0, dy: top, dw: left, dh: targetH - top - bottom },
+    { sx: x + left, sy: y + top, sw: w - left - right, sh: h - top - bottom, dx: left, dy: top, dw: targetW - left - right, dh: targetH - top - bottom },
+    { sx: x + w - right, sy: y + top, sw: right, sh: h - top - bottom, dx: targetW - right, dy: top, dw: right, dh: targetH - top - bottom },
+    { sx: x, sy: y + h - bottom, sw: left, sh: bottom, dx: 0, dy: targetH - bottom, dw: left, dh: bottom },
+    { sx: x + left, sy: y + h - bottom, sw: w - left - right, sh: bottom, dx: left, dy: targetH - bottom, dw: targetW - left - right, dh: bottom },
+    { sx: x + w - right, sy: y + h - bottom, sw: right, sh: bottom, dx: targetW - right, dy: targetH - bottom, dw: right, dh: bottom }
+  ];
+
+  regions.forEach(r => {
+    if (r.sw > 0 && r.sh > 0 && r.dw > 0 && r.dh > 0) {
+      ctx.drawImage(img, r.sx, r.sy, r.sw, r.sh, r.dx, r.dy, r.dw, r.dh);
+    }
+  });
+}
+
+// 保存组件
+document.getElementById('saveBtn').addEventListener('click', () => {
+  if (!selection || selection.w === 0) {
+    alert('请先框选组件区域');
+    return;
+  }
+
+  const name = document.getElementById('name').value.trim();
+  const token = document.getElementById('token').value.trim();
+
+  if (!name || !token) {
+    alert('请填写名称和 Token');
+    return;
+  }
+
+  const component = {
+    name,
+    token,
+    type: document.getElementById('type').value,
+    category: document.getElementById('category').value,
+    defaultSize: document.getElementById('defaultSize').value,
+    sprite: { ...selection }
+  };
+
+  if (component.type === '9slice') {
+    component.slice = {
+      top: parseInt(document.getElementById('sliceTop').value) || 0,
+      right: parseInt(document.getElementById('sliceRight').value) || 0,
+      bottom: parseInt(document.getElementById('sliceBottom').value) || 0,
+      left: parseInt(document.getElementById('sliceLeft').value) || 0
+    };
+  }
+
+  const existing = components.findIndex(c => c.token === token);
+  if (existing >= 0) {
+    components[existing] = component;
+  } else {
+    components.push(component);
+  }
+
+  updateList();
+  closeSelection();
+});
+
+// 导出
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const theme = {
+    name: 'default',
+    version: '1.0.0',
+    atlasPath: '/atlas-full-atlas-components-v1.png',
+    atlasSize: { width: img.width, height: img.height },
+    assets: Object.fromEntries(components.map(c => {
+      const asset = {
+        type: c.type,
+        sprite: c.sprite,
+        defaultSize: c.defaultSize,
+        category: c.category
+      };
+      if (c.slice) asset.slice = c.slice;
+      return [c.token, asset];
+    }))
+  };
+
+  const blob = new Blob([JSON.stringify(theme, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'theme.json';
+  a.click();
+  alert(`已导出 ${components.length} 个组件`);
+});
+
+// 列表
+function updateList() {
+  const list = document.getElementById('list');
+  list.innerHTML = components.map((c, i) => `
+    <div class="component-item" onclick="loadComponent(${i})">
+      <strong>${c.name}</strong>
+      ${c.token} · ${c.sprite.w}×${c.sprite.h}
+    </div>
+  `).join('');
+  document.getElementById('count').textContent = components.length;
+}
+
+function loadComponent(i) {
+  const c = components[i];
+  selection = { ...c.sprite };
+  document.getElementById('name').value = c.name;
+  document.getElementById('token').value = c.token;
+  document.getElementById('type').value = c.type;
+  document.getElementById('category').value = c.category;
+  document.getElementById('defaultSize').value = c.defaultSize;
+  if (c.slice) {
+    ['top', 'right', 'bottom', 'left'].forEach(side => {
+      document.getElementById('slice' + side.charAt(0).toUpperCase() + side.slice(1)).value = c.slice[side];
+    });
+  }
+  createSelectionBox();
+  updateForm();
+  updatePreview();
+}
+
+// 工具栏
+document.getElementById('zoomIn').addEventListener('click', () => {
+  scale *= 1.2;
+  render();
+  updateZoomDisplay();
+});
+
+document.getElementById('zoomOut').addEventListener('click', () => {
+  scale /= 1.2;
+  render();
+  updateZoomDisplay();
+});
+
+document.getElementById('resetView').addEventListener('click', resetView);
+
+function updateZoomDisplay() {
+  document.getElementById('zoomLevel').textContent = Math.round(scale * 100) + '%';
+}
+
+// Slice 输入监听
+['sliceTop', 'sliceRight', 'sliceBottom', 'sliceLeft'].forEach(id => {
+  document.getElementById(id).addEventListener('input', () => {
+    updateSliceGuides();
+    updatePreview();
+  });
+});
+
+document.getElementById('type').addEventListener('change', () => {
+  const is9Slice = document.getElementById('type').value === '9slice';
+  document.getElementById('sliceSection').style.display = is9Slice ? 'block' : 'none';
+  updateSliceGuides();
+  updatePreview();
+});
+</script>
+</body>
+</html>

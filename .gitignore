@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.DS_Store
+*.local
+*.log
+
+# Local image-generation and crop-tool output
+tmp/
+output/

@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>9-Slice 裁切工具</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, sans-serif;
+  background: #1a1a1a;
+  color: #fff;
+  overflow: hidden;
+  height: 100vh;
+}
+
+.container { display: flex; height: 100vh; }
+
+/* 左侧画布 */
+.left {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: #252525;
+}
+
+.toolbar {
+  padding: 12px 20px;
+  background: #1a1a1a;
+  border-bottom: 1px solid #333;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.toolbar button {
+  padding: 6px 14px;
+  background: #333;
+  border: none;
+  color: #fff;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.toolbar button:hover { background: #444; }
+
+.toolbar .spacer { flex: 1; }
+
+.toolbar .info {
+  font-size: 12px;
+  color: #888;
+}
+
+.canvas-container {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+}
+
+.canvas-wrapper {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: scroll;
+}
+
+#viewport {
+  position: relative;
+  transform-origin: 0 0;
+}
+
+#atlas {
+  display: block;
+  image-rendering: crisp-edges;
+}
+
+/* 选框 - 绝对定位在 viewport 内 */
+.crop-rect {
+  position: absolute;
+  border: 2px solid #00a8ff;
+  box-shadow: 0 0 0 9999px rgba(0,0,0,0.5);
+  cursor: move;
+}
+
+.crop-rect .corner {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: #00a8ff;
+  border: 2px solid #fff;
+}
+
+.crop-rect .corner.nw { top: -5px; left: -5px; cursor: nw-resize; }
+.crop-rect .corner.ne { top: -5px; right: -5px; cursor: ne-resize; }
+.crop-rect .corner.sw { bottom: -5px; left: -5px; cursor: sw-resize; }
+.crop-rect .corner.se { bottom: -5px; right: -5px; cursor: se-resize; }
+
+.crop-rect .close {
+  position: absolute;
+  top: -12px;
+  right: -12px;
+  width: 24px;
+  height: 24px;
+  background: #ff4444;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 16px;
+  line-height: 20px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.crop-rect .label {
+  position: absolute;
+  top: -30px;
+  left: 0;
+  background: #00a8ff;
+  color: #fff;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* 9-slice 辅助线 */
+.slice-guide {
+  position: absolute;
+  background: #ff6b6b;
+  z-index: 10;
+}
+
+.slice-guide.h {
+  height: 1px;
+  left: 0;
+  right: 0;
+  cursor: ns-resize;
+}
+
+.slice-guide.v {
+  width: 1px;
+  top: 0;
+  bottom: 0;
+  cursor: ew-resize;
+}
+
+.slice-guide .tag {
+  position: absolute;
+  background: #ff6b6b;
+  color: #fff;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 10px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.slice-guide.h .tag {
+  left: 50%;
+  transform: translate(-50%, -20px);
+}
+
+.slice-guide.v .tag {
+  top: 50%;
+  transform: translate(6px, -50%);
+}
+
+/* 右侧面板 */
+.right {
+  width: 340px;
+  background: #1a1a1a;
+  border-left: 1px solid #333;
+  overflow-y: auto;
+}
+
+.panel {
+  padding: 20px;
+  border-bottom: 1px solid #333;
+}
+
+.panel h3 {
+  font-size: 12px;
+  color: #888;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
+
+.field {
+  margin-bottom: 12px;
+}
+
+.field label {
+  display: block;
+  font-size: 11px;
+  color: #999;
+  margin-bottom: 4px;
+}
+
+.field input, .field select {
+  width: 100%;
+  padding: 8px;
+  background: #252525;
+  border: 1px solid #333;
+  color: #fff;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.field input:focus, .field select:focus {
+  outline: none;
+  border-color: #00a8ff;
+}
+
+.field input:read-only {
+  color: #666;
+  background: #1f1f1f;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.row4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.btn {
+  width: 100%;
+  padding: 10px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.btn-primary {
+  background: #00a8ff;
+  color: #fff;
+}
+
+.btn-primary:hover { background: #0088cc; }
+
+.btn-secondary {
+  background: #333;
+  color: #fff;
+}
+
+.btn-secondary:hover { background: #444; }
+
+.preview {
+  width: 100%;
+  height: 140px;
+  background: #252525;
+  border: 1px solid #333;
+  border-radius: 4px;
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#previewCanvas {
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.list {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.item {
+  padding: 12px;
+  background: #252525;
+  border-radius: 4px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.item:hover { background: #2a2a2a; }
+.item.active { background: #00a8ff; }
+
+.item strong {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.hint {
+  font-size: 11px;
+  color: #666;
+  margin-top: 6px;
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="left">
+    <div class="toolbar">
+      <button onclick="zoomIn()">放大</button>
+      <button onclick="zoomOut()">缩小</button>
+      <button onclick="resetZoom()">重置</button>
+      <div class="spacer"></div>
+      <div class="info">缩放: <span id="zoom">100%</span></div>
+      <div class="info">坐标: <span id="pos">0, 0</span></div>
+    </div>
+
+    <div class="canvas-container">
+      <div class="canvas-wrapper" id="wrapper">
+        <div id="viewport">
+          <img id="atlas" src="/atlas-full-atlas-components-v1.png" draggable="false">
+          <!-- 选框动态创建 -->
+        </div>
+      </div>
+    </div>
+
+    <div style="padding: 10px 20px; background: #1f1f1f; border-top: 1px solid #333; font-size: 11px; color: #666;">
+      💡 拖拽框选 | Shift+滚轮缩放 | 空格+拖拽平移 | 拖动角落调整大小
+    </div>
+  </div>
+
+  <div class="right">
+    <div class="panel">
+      <h3>组件信息</h3>
+      <div class="field">
+        <label>名称</label>
+        <input type="text" id="name">
+      </div>
+      <div class="field">
+        <label>Token</label>
+        <input type="text" id="token">
+      </div>
+      <div class="row">
+        <div class="field">
+          <label>类型</label>
+          <select id="type" onchange="onTypeChange()">
+            <option value="9slice">9-Slice</option>
+            <option value="fixed">固定</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>分类</label>
+          <select id="category">
+            <option value="button">Button</option>
+            <option value="panel">Panel</option>
+            <option value="card">Card</option>
+            <option value="decoration">Decoration</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>默认尺寸</label>
+        <input type="text" id="size" value="16rem">
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>裁切区域 (原图像素)</h3>
+      <div class="row">
+        <div class="field">
+          <label>X</label>
+          <input type="number" id="cropX" readonly>
+        </div>
+        <div class="field">
+          <label>Y</label>
+          <input type="number" id="cropY" readonly>
+        </div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <label>宽度</label>
+          <input type="number" id="cropW" readonly>
+        </div>
+        <div class="field">
+          <label>高度</label>
+          <input type="number" id="cropH" readonly>
+        </div>
+      </div>
+      <p class="hint">在画布上拖拽框选区域</p>
+    </div>
+
+    <div class="panel" id="slicePanel">
+      <h3>9-Slice 边距</h3>
+      <div class="row4">
+        <div class="field">
+          <label>上</label>
+          <input type="number" id="sliceT" value="60" oninput="updateSliceGuides()">
+        </div>
+        <div class="field">
+          <label>右</label>
+          <input type="number" id="sliceR" value="80" oninput="updateSliceGuides()">
+        </div>
+        <div class="field">
+          <label>下</label>
+          <input type="number" id="sliceB" value="60" oninput="updateSliceGuides()">
+        </div>
+        <div class="field">
+          <label>左</label>
+          <input type="number" id="sliceL" value="80" oninput="updateSliceGuides()">
+        </div>
+      </div>
+      <div class="preview">
+        <canvas id="previewCanvas"></canvas>
+      </div>
+      <p class="hint">拖动红线调整边距，预览实时更新</p>
+    </div>
+
+    <div class="panel">
+      <button class="btn btn-primary" onclick="saveComponent()">保存组件</button>
+      <button class="btn btn-secondary" onclick="exportAll()">导出配置</button>
+    </div>
+
+    <div class="panel">
+      <h3>已保存组件 (<span id="count">0</span>)</h3>
+      <div class="list" id="list"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const atlas = document.getElementById('atlas');
+const viewport = document.getElementById('viewport');
+const wrapper = document.getElementById('wrapper');
+
+let zoom = 1;
+let crop = null;  // {x, y, w, h} 原图坐标
+let cropEl = null;
+let dragging = null;
+let components = [];
+let counters = { button: 0, panel: 0, card: 0, decoration: 0 };
+
+// 初始化
+atlas.onload = () => {
+  updateZoomDisplay();
+};
+
+// 缩放
+function zoomIn() {
+  zoom = Math.min(zoom * 1.2, 5);
+  applyZoom();
+}
+
+function zoomOut() {
+  zoom = Math.max(zoom / 1.2, 0.1);
+  applyZoom();
+}
+
+function resetZoom() {
+  zoom = 1;
+  applyZoom();
+  wrapper.scrollLeft = 0;
+  wrapper.scrollTop = 0;
+}
+
+function applyZoom() {
+  viewport.style.transform = `scale(${zoom})`;
+  viewport.style.width = (atlas.naturalWidth * zoom) + 'px';
+  viewport.style.height = (atlas.naturalHeight * zoom) + 'px';
+  updateZoomDisplay();
+  updateCropVisual();
+}
+
+function updateZoomDisplay() {
+  document.getElementById('zoom').textContent = Math.round(zoom * 100) + '%';
+}
+
+// 滚轮缩放
+wrapper.addEventListener('wheel', (e) => {
+  if (!e.shiftKey) return;
+  e.preventDefault();
+
+  const oldZoom = zoom;
+  zoom *= e.deltaY < 0 ? 1.1 : 0.9;
+  zoom = Math.max(0.1, Math.min(5, zoom));
+
+  // 以鼠标为中心缩放
+  const rect = wrapper.getBoundingClientRect();
+  const mouseX = e.clientX - rect.left + wrapper.scrollLeft;
+  const mouseY = e.clientY - rect.top + wrapper.scrollTop;
+
+  applyZoom();
+
+  wrapper.scrollLeft += mouseX * (zoom / oldZoom - 1);
+  wrapper.scrollTop += mouseY * (zoom / oldZoom - 1);
+}, { passive: false });
+
+// 空格平移
+let panning = false;
+let panStart = { x: 0, y: 0 };
+
+document.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' && !panning) {
+    e.preventDefault();
+    panning = true;
+    wrapper.style.cursor = 'grab';
+  }
+});
+
+document.addEventListener('keyup', (e) => {
+  if (e.code === 'Space') {
+    panning = false;
+    wrapper.style.cursor = '';
+  }
+});
+
+wrapper.addEventListener('mousedown', (e) => {
+  if (panning) {
+    e.preventDefault();
+    wrapper.style.cursor = 'grabbing';
+    panStart = {
+      x: e.clientX + wrapper.scrollLeft,
+      y: e.clientY + wrapper.scrollTop
+    };
+  }
+});
+
+wrapper.addEventListener('mousemove', (e) => {
+  // 更新坐标显示
+  const rect = atlas.getBoundingClientRect();
+  const x = Math.round((e.clientX - rect.left) / zoom);
+  const y = Math.round((e.clientY - rect.top) / zoom);
+  document.getElementById('pos').textContent = `${x}, ${y}`;
+
+  if (panning && panStart) {
+    wrapper.scrollLeft = panStart.x - e.clientX;
+    wrapper.scrollTop = panStart.y - e.clientY;
+  }
+});
+
+wrapper.addEventListener('mouseup', () => {
+  if (panning) {
+    wrapper.style.cursor = 'grab';
+    panStart = null;
+  }
+});
+
+// 框选
+let selecting = false;
+let selectStart = null;
+
+atlas.addEventListener('mousedown', (e) => {
+  if (panning || e.button !== 0) return;
+
+  const rect = atlas.getBoundingClientRect();
+  selectStart = {
+    x: Math.round((e.clientX - rect.left) / zoom),
+    y: Math.round((e.clientY - rect.top) / zoom)
+  };
+  selecting = true;
+
+  // 移除旧选框
+  if (cropEl) cropEl.remove();
+  cropEl = null;
+  crop = null;
+});
+
+atlas.addEventListener('mousemove', (e) => {
+  if (!selecting) return;
+
+  const rect = atlas.getBoundingClientRect();
+  const x = Math.round((e.clientX - rect.left) / zoom);
+  const y = Math.round((e.clientY - rect.top) / zoom);
+
+  crop = {
+    x: Math.min(selectStart.x, x),
+    y: Math.min(selectStart.y, y),
+    w: Math.abs(x - selectStart.x),
+    h: Math.abs(y - selectStart.y)
+  };
+
+  updateCropVisual();
+  updateCropForm();
+});
+
+atlas.addEventListener('mouseup', () => {
+  if (selecting && crop && crop.w > 5 && crop.h > 5) {
+    createCropElement();
+    autoName();
+    updatePreview();
+  }
+  selecting = false;
+  selectStart = null;
+});
+
+// 创建选框元素
+function createCropElement() {
+  if (cropEl) cropEl.remove();
+
+  cropEl = document.createElement('div');
+  cropEl.className = 'crop-rect';
+  cropEl.innerHTML = `
+    <div class="label">${crop.w} × ${crop.h}</div>
+    <div class="close" onclick="closeCrop()">×</div>
+    <div class="corner nw" data-corner="nw"></div>
+    <div class="corner ne" data-corner="ne"></div>
+    <div class="corner sw" data-corner="sw"></div>
+    <div class="corner se" data-corner="se"></div>
+  `;
+  viewport.appendChild(cropEl);
+
+  updateCropVisual();
+  updateSliceGuides();
+
+  // 角落拖拽
+  cropEl.querySelectorAll('.corner').forEach(el => {
+    el.addEventListener('mousedown', (e) => {
+      e.stopPropagation();
+      dragging = { corner: el.dataset.corner, start: { ...crop } };
+    });
+  });
+}
+
+function updateCropVisual() {
+  if (!crop) return;
+
+  if (!cropEl) {
+    // 临时显示
+    const temp = document.createElement('div');
+    temp.className = 'crop-rect';
+    temp.style.left = crop.x + 'px';
+    temp.style.top = crop.y + 'px';
+    temp.style.width = crop.w + 'px';
+    temp.style.height = crop.h + 'px';
+    viewport.appendChild(temp);
+    if (cropEl) cropEl.remove();
+    cropEl = temp;
+  } else {
+    cropEl.style.left = crop.x + 'px';
+    cropEl.style.top = crop.y + 'px';
+    cropEl.style.width = crop.w + 'px';
+    cropEl.style.height = crop.h + 'px';
+
+    const label = cropEl.querySelector('.label');
+    if (label) {
+      label.textContent = `${crop.w} × ${crop.h}`;
+    }
+  }
+}
+
+function updateSliceGuides() {
+  if (!cropEl || document.getElementById('type').value !== '9slice') {
+    // 移除辅助线
+    cropEl?.querySelectorAll('.slice-guide').forEach(el => el.remove());
+    return;
+  }
+
+  const t = parseInt(document.getElementById('sliceT').value) || 0;
+  const r = parseInt(document.getElementById('sliceR').value) || 0;
+  const b = parseInt(document.getElementById('sliceB').value) || 0;
+  const l = parseInt(document.getElementById('sliceL').value) || 0;
+
+  // 移除旧的
+  cropEl.querySelectorAll('.slice-guide').forEach(el => el.remove());
+
+  // 创建新的
+  const guides = [
+    { class: 'h', style: `top: ${t}px`, label: `上 ${t}` },
+    { class: 'h', style: `bottom: ${b}px`, label: `下 ${b}` },
+    { class: 'v', style: `left: ${l}px`, label: `左 ${l}` },
+    { class: 'v', style: `right: ${r}px`, label: `右 ${r}` }
+  ];
+
+  guides.forEach(g => {
+    const el = document.createElement('div');
+    el.className = 'slice-guide ' + g.class;
+    el.style.cssText = g.style;
+    el.innerHTML = `<div class="tag">${g.label}</div>`;
+    cropEl.appendChild(el);
+  });
+
+  updatePreview();
+}
+
+function closeCrop() {
+  if (cropEl) cropEl.remove();
+  cropEl = null;
+  crop = null;
+  updateCropForm();
+}
+
+function updateCropForm() {
+  if (!crop) {
+    ['cropX', 'cropY', 'cropW', 'cropH'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    return;
+  }
+
+  document.getElementById('cropX').value = crop.x;
+  document.getElementById('cropY').value = crop.y;
+  document.getElementById('cropW').value = crop.w;
+  document.getElementById('cropH').value = crop.h;
+}
+
+function autoName() {
+  const cat = document.getElementById('category').value;
+  counters[cat]++;
+  document.getElementById('name').value = `${cat}-${counters[cat]}`;
+  document.getElementById('token').value = `${cat}.${cat}${counters[cat]}`;
+}
+
+function onTypeChange() {
+  const is9Slice = document.getElementById('type').value === '9slice';
+  document.getElementById('slicePanel').style.display = is9Slice ? 'block' : 'none';
+  updateSliceGuides();
+}
+
+// 预览
+function updatePreview() {
+  if (!crop) return;
+
+  const canvas = document.getElementById('previewCanvas');
+  const ctx = canvas.getContext('2d');
+
+  canvas.width = 280;
+  canvas.height = 120;
+  ctx.clearRect(0, 0, 280, 120);
+
+  if (document.getElementById('type').value === '9slice') {
+    draw9Slice(ctx, 280, 120);
+  } else {
+    const scale = Math.min(280 / crop.w, 120 / crop.h);
+    const w = crop.w * scale;
+    const h = crop.h * scale;
+    ctx.drawImage(atlas, crop.x, crop.y, crop.w, crop.h, (280 - w) / 2, (120 - h) / 2, w, h);
+  }
+}
+
+function draw9Slice(ctx, tw, th) {
+  const t = parseInt(document.getElementById('sliceT').value) || 0;
+  const r = parseInt(document.getElementById('sliceR').value) || 0;
+  const b = parseInt(document.getElementById('sliceB').value) || 0;
+  const l = parseInt(document.getElementById('sliceL').value) || 0;
+
+  const { x, y, w, h } = crop;
+
+  // 9 regions
+  const regions = [
+    { sx: x, sy: y, sw: l, sh: t, dx: 0, dy: 0, dw: l, dh: t },
+    { sx: x + l, sy: y, sw: w - l - r, sh: t, dx: l, dy: 0, dw: tw - l - r, dh: t },
+    { sx: x + w - r, sy: y, sw: r, sh: t, dx: tw - r, dy: 0, dw: r, dh: t },
+    { sx: x, sy: y + t, sw: l, sh: h - t - b, dx: 0, dy: t, dw: l, dh: th - t - b },
+    { sx: x + l, sy: y + t, sw: w - l - r, sh: h - t - b, dx: l, dy: t, dw: tw - l - r, dh: th - t - b },
+    { sx: x + w - r, sy: y + t, sw: r, sh: h - t - b, dx: tw - r, dy: t, dw: r, dh: th - t - b },
+    { sx: x, sy: y + h - b, sw: l, sh: b, dx: 0, dy: th - b, dw: l, dh: b },
+    { sx: x + l, sy: y + h - b, sw: w - l - r, sh: b, dx: l, dy: th - b, dw: tw - l - r, dh: b },
+    { sx: x + w - r, sy: y + h - b, sw: r, sh: b, dx: tw - r, dy: th - b, dw: r, dh: b }
+  ];
+
+  regions.forEach(({ sx, sy, sw, sh, dx, dy, dw, dh }) => {
+    if (sw > 0 && sh > 0 && dw > 0 && dh > 0) {
+      ctx.drawImage(atlas, sx, sy, sw, sh, dx, dy, dw, dh);
+    }
+  });
+}
+
+// 保存
+function saveComponent() {
+  if (!crop) {
+    alert('请先框选区域');
+    return;
+  }
+
+  const name = document.getElementById('name').value.trim();
+  const token = document.getElementById('token').value.trim();
+
+  if (!name || !token) {
+    alert('请填写名称和 Token');
+    return;
+  }
+
+  const comp = {
+    name,
+    token,
+    type: document.getElementById('type').value,
+    category: document.getElementById('category').value,
+    defaultSize: document.getElementById('size').value,
+    sprite: { x: crop.x, y: crop.y, width: crop.w, height: crop.h }
+  };
+
+  if (comp.type === '9slice') {
+    comp.slice = {
+      top: parseInt(document.getElementById('sliceT').value) || 0,
+      right: parseInt(document.getElementById('sliceR').value) || 0,
+      bottom: parseInt(document.getElementById('sliceB').value) || 0,
+      left: parseInt(document.getElementById('sliceL').value) || 0
+    };
+  }
+
+  const idx = components.findIndex(c => c.token === token);
+  if (idx >= 0) {
+    components[idx] = comp;
+  } else {
+    components.push(comp);
+  }
+
+  updateList();
+  closeCrop();
+}
+
+function updateList() {
+  const list = document.getElementById('list');
+  list.innerHTML = components.map((c, i) => `
+    <div class="item" onclick="loadComponent(${i})">
+      <strong>${c.name}</strong>
+      ${c.token} · ${c.sprite.width}×${c.sprite.height}
+    </div>
+  `).join('');
+  document.getElementById('count').textContent = components.length;
+}
+
+function loadComponent(i) {
+  const c = components[i];
+  crop = { x: c.sprite.x, y: c.sprite.y, w: c.sprite.width, h: c.sprite.height };
+
+  document.getElementById('name').value = c.name;
+  document.getElementById('token').value = c.token;
+  document.getElementById('type').value = c.type;
+  document.getElementById('category').value = c.category;
+  document.getElementById('size').value = c.defaultSize;
+
+  if (c.slice) {
+    document.getElementById('sliceT').value = c.slice.top;
+    document.getElementById('sliceR').value = c.slice.right;
+    document.getElementById('sliceB').value = c.slice.bottom;
+    document.getElementById('sliceL').value = c.slice.left;
+  }
+
+  onTypeChange();
+  createCropElement();
+  updateCropForm();
+  updatePreview();
+}
+
+function exportAll() {
+  const theme = {
+    name: 'default',
+    version: '1.0.0',
+    atlasPath: '/atlas-full-atlas-components-v1.png',
+    atlasSize: { width: atlas.naturalWidth, height: atlas.naturalHeight },
+    assets: Object.fromEntries(components.map(c => {
+      const asset = {
+        type: c.type,
+        sprite: c.sprite,
+        defaultSize: c.defaultSize,
+        category: c.category
+      };
+      if (c.slice) asset.slice = c.slice;
+      return [c.token, asset];
+    }))
+  };
+
+  const blob = new Blob([JSON.stringify(theme, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'theme.json';
+  a.click();
+
+  alert(`已导出 ${components.length} 个组件`);
+}
+</script>
+</body>
+</html>
