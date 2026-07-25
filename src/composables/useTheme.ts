@@ -9,18 +9,29 @@ import type { ThemeManifest, AssetMetadata } from '../types'
 const currentTheme = ref<ThemeManifest | null>(null)
 const atlasUrl = ref<string>('')
 
+export interface ThemeLoadOptions {
+  /** Override the package asset base URL when assets are hosted separately. */
+  assetBaseUrl?: string
+}
+
 export function useTheme() {
   /**
    * 加载主题
    */
-  const loadTheme = async (themeName: string = 'default') => {
+  const loadTheme = async (themeName: string = 'default', options: ThemeLoadOptions = {}) => {
     try {
       // 动态导入主题配置
       const themeModule = await import(`../assets/themes/${themeName}/theme.json`)
       const manifest: ThemeManifest = themeModule.default
 
       currentTheme.value = manifest
-      atlasUrl.value = manifest.atlasPath
+      if (options.assetBaseUrl) {
+        atlasUrl.value = new URL(manifest.atlasPath, options.assetBaseUrl).href
+      } else if (import.meta.env.DEV) {
+        atlasUrl.value = manifest.atlasPath
+      } else {
+        atlasUrl.value = new URL(manifest.atlasPath, import.meta.url).href
+      }
 
       console.log(`[XianxiaUI] Theme "${themeName}" loaded`)
     } catch (error) {
@@ -50,8 +61,8 @@ export function useTheme() {
   /**
    * 切换主题
    */
-  const setTheme = async (themeName: string) => {
-    await loadTheme(themeName)
+  const setTheme = async (themeName: string, options: ThemeLoadOptions = {}) => {
+    await loadTheme(themeName, options)
   }
 
   return {

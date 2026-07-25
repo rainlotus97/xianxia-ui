@@ -219,6 +219,30 @@
         </div>
       </section>
 
+      <section class="showcase-section item-system-section">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">ITEM SYSTEM / v0</span>
+            <h2>背包、穿戴与炼器</h2>
+          </div>
+          <span class="section-note">60 件独立物品资产位 · 6 张 5×2 sprite sheet</span>
+        </div>
+
+        <div class="item-system-grid">
+          <XInventoryPanel :items="previewInventory" :max-slots="72" @equip="handleItemEquip" @use="handleItemUse" />
+          <div class="item-system-stack">
+            <XEquipmentPanel
+              :slots="equipmentSlots"
+              :stats="characterStats"
+              :character="{ name: '云岫', realm: '炼气六层', level: 42, placeholderGlyph: '云' }"
+              @equip="handleEquip"
+              @unequip="handleUnequip"
+            />
+            <XUpgradePanel :item="previewInventory[0]" :materials="upgradeMaterials" @upgrade="handleUpgrade" />
+          </div>
+        </div>
+      </section>
+
       <section class="showcase-section shell-section">
         <div class="section-heading">
           <div>
@@ -307,16 +331,20 @@ import {
   XCard,
   XCultivationPanel,
   XDialog,
+  XEquipmentPanel,
   XIcon,
+  XInventoryPanel,
   XPanel,
   XPlayerHud,
   XProgressBar,
   XTaskEntry,
   XTabBar,
+  XUpgradePanel,
   useTheme
 } from '../src'
-import type { XCultivationMetric, XIconName, XTabItem } from '../src/types'
+import type { XCultivationMetric, XCharacterStat, XEquipmentSlotState, XIconName, XItem, XTabItem, XUpgradeMaterial } from '../src/types'
 import type { XResourceItem } from '../src/types'
+import { storyItemCatalog } from '../src/assets/items/item-catalog'
 
 const { loadTheme } = useTheme()
 const dialogOpen = ref(false)
@@ -345,6 +373,26 @@ const cultivationMetrics: XCultivationMetric[] = [
   { label: '武器法宝', value: '青锋剑', icon: 'sword', tone: 'stone' }
 ]
 
+const previewInventory: XItem[] = storyItemCatalog
+const itemById = (id: string) => previewInventory.find(item => item.id === id)!
+const equipmentSlots = ref<XEquipmentSlotState[]>([
+  { slot: 'weapon', label: '武器', item: itemById('benlei-sword'), candidates: [itemById('qingfeng-sword'), itemById('chiye-saber')] },
+  { slot: 'armor', label: '防具', item: itemById('yunshui-robe'), candidates: [itemById('xuantie-battlecoat'), itemById('liuli-armor')] },
+  { slot: 'accessory1', label: '饰品一', item: itemById('biluoyu-pendant'), candidates: [itemById('tianlei-ring'), itemById('yuehua-hairpin')] },
+  { slot: 'accessory2', label: '饰品二', candidates: [itemById('huangquan-bell'), itemById('suyue-lantern')] }
+])
+const characterStats: XCharacterStat[] = [
+  { key: 'hp', label: '气血', value: '1,230', bonus: '90', tone: 'jade' },
+  { key: 'mp', label: '灵力', value: '680', bonus: '42', tone: 'stone' },
+  { key: 'atk', label: '攻击', value: '186', bonus: '54', tone: 'gold' },
+  { key: 'def', label: '防御', value: '129', bonus: '38', tone: 'jade' }
+]
+const upgradeMaterials: XUpgradeMaterial[] = [
+  { ...itemById('thunder-ore'), id: 'thunder-ore', label: itemById('thunder-ore').name, owned: 6, required: 3, tone: 'stone' },
+  { ...itemById('spirit-stone'), id: 'spirit-stone', label: itemById('spirit-stone').name, owned: 860, required: 240, tone: 'gold' },
+  { ...itemById('cloud-silk'), id: 'cloud-silk', label: itemById('cloud-silk').name, owned: 1, required: 2, tone: 'jade' }
+]
+
 const iconItems: Array<{ icon: XIconName; label: string }> = [
   { icon: 'cultivation', label: '修炼' },
   { icon: 'pill', label: '丹药' },
@@ -367,6 +415,26 @@ function setNotice(value: string) {
 function handleTabSelect(item: XTabItem) {
   setNotice(`切换至${item.label}`)
 }
+
+function handleItemEquip(item: XItem) { setNotice(`选择装备 ${item.name}`) }
+function handleItemUse(item: XItem) { setNotice(`使用 ${item.name}`) }
+function handleEquip(payload: { item: XItem; slot: XEquipmentSlotState['slot'] }) {
+  const target = equipmentSlots.value.find(slot => slot.slot === payload.slot)
+  if (!target) return
+  const old = target.item
+  target.item = payload.item
+  target.candidates = target.candidates?.filter(item => item.id !== payload.item.id) || []
+  if (old && !target.candidates.some(item => item.id === old.id)) target.candidates.unshift(old)
+  setNotice(`已装备 ${payload.item.name}`)
+}
+function handleUnequip(slot: XEquipmentSlotState['slot']) {
+  const target = equipmentSlots.value.find(item => item.slot === slot)
+  if (!target?.item) return
+  target.candidates = [...(target.candidates || []), target.item]
+  target.item = undefined
+  setNotice(`已卸下${target.label}`)
+}
+function handleUpgrade(item: XItem) { setNotice(`炼器升级 ${item.name}`) }
 
 function confirmCultivation() {
   dialogOpen.value = false
@@ -506,6 +574,8 @@ h2 { color: #345c59; font-size: 1.22rem; line-height: 1.2; }
 
 .mobile-components-grid { display: grid; grid-template-columns: minmax(16rem, .9fr) minmax(18rem, 1.2fr) auto; align-items: center; gap: .85rem; }
 .task-stack { display: grid; gap: .55rem; min-width: 0; }
+.item-system-grid { display: grid; grid-template-columns: minmax(28rem, 1.1fr) minmax(24rem, .9fr); gap: .85rem; align-items: start; }
+.item-system-stack { display: grid; gap: .85rem; min-width: 0; }
 .avatar-samples { display: flex; gap: .55rem; align-items: center; }
 .avatar-placeholder { display: grid; place-items: center; width: 100%; height: 100%; color: currentColor; font-family: var(--font-game, serif); font-size: 1.35rem; }
 
@@ -548,7 +618,7 @@ h2 { color: #345c59; font-size: 1.22rem; line-height: 1.2; }
   .version-chip { display: none; }
   .intro-band { align-items: flex-start; }
   .intro-stamp { display: none; }
-  .action-grid, .notice-grid, .mobile-components-grid { grid-template-columns: 1fr; }
+  .action-grid, .notice-grid, .mobile-components-grid, .item-system-grid { grid-template-columns: 1fr; }
   .avatar-samples { justify-content: center; }
   .hud-progress { grid-template-columns: 1fr; }
   .icon-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }

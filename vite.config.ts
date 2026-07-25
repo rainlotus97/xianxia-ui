@@ -13,7 +13,9 @@ export default defineConfig({
     lib: {
       entry: resolve(__dirname, 'src/index.ts'),
       name: 'XianxiaUI',
-      fileName: (format) => `xianxia-ui.${format}.js`
+      fileName: (format) => format === 'umd'
+        ? 'xianxia-ui.umd.cjs'
+        : `xianxia-ui.${format}.js`
     },
     rollupOptions: {
       external: ['vue'],

@@ -17,12 +17,17 @@ import XActivityPanel from './components/XActivityPanel.vue'
 import XPlayerHud from './components/XPlayerHud.vue'
 import XTabBar from './components/XTabBar.vue'
 import XCultivationPanel from './components/XCultivationPanel.vue'
+import XItemArt from './components/XItemArt.vue'
+import XInventoryPanel from './components/XInventoryPanel.vue'
+import XEquipmentPanel from './components/XEquipmentPanel.vue'
+import XUpgradePanel from './components/XUpgradePanel.vue'
 
 // 导出组件
-export { XButton, XCard, XPanel, XIcon, XStatChip, XProgressBar, XAnnouncement, XDialog, XAvatarFrame, XTaskEntry, XActivityPanel, XPlayerHud, XTabBar, XCultivationPanel }
+export { XButton, XCard, XPanel, XIcon, XStatChip, XProgressBar, XAnnouncement, XDialog, XAvatarFrame, XTaskEntry, XActivityPanel, XPlayerHud, XTabBar, XCultivationPanel, XItemArt, XInventoryPanel, XEquipmentPanel, XUpgradePanel }
 
 // 导出 composables
 export { useTheme } from './composables/useTheme'
+export type { ThemeLoadOptions } from './composables/useTheme'
 export { useAtlasSprite } from './composables/useAtlasSprite'
 
 // 导出类型
@@ -45,5 +50,9 @@ export default {
     app.component('XPlayerHud', XPlayerHud)
     app.component('XTabBar', XTabBar)
     app.component('XCultivationPanel', XCultivationPanel)
+    app.component('XItemArt', XItemArt)
+    app.component('XInventoryPanel', XInventoryPanel)
+    app.component('XEquipmentPanel', XEquipmentPanel)
+    app.component('XUpgradePanel', XUpgradePanel)
   }
 }

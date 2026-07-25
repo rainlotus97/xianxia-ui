@@ -1,11 +1,15 @@
 {
-  "name": "@xianxia/ui",
+  "name": "@rainlotus97/ui",
   "version": "1.0.0",
   "description": "仙侠风游戏 UI 组件库",
+  "license": "MIT",
   "type": "module",
-  "main": "./dist/xianxia-ui.umd.js",
+  "main": "./dist/xianxia-ui.umd.cjs",
   "module": "./dist/xianxia-ui.es.js",
   "types": "./dist/index.d.ts",
+  "sideEffects": [
+    "**/*.css"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/rainlotus97/xianxia-ui.git"
@@ -16,8 +20,9 @@
   "homepage": "https://github.com/rainlotus97/xianxia-ui#readme",
   "exports": {
     ".": {
+      "types": "./dist/index.d.ts",
       "import": "./dist/xianxia-ui.es.js",
-      "require": "./dist/xianxia-ui.umd.js"
+      "require": "./dist/xianxia-ui.umd.cjs"
     },
     "./style.css": "./dist/style.css"
   },
@@ -26,16 +31,27 @@
   ],
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc && vite build",
-    "preview": "vite preview"
+    "dev:lib": "vite build --watch",
+    "items:image2": "node scripts/generate-item-sheets.mjs",
+    "items:normalize": "uv run --with pillow python3 scripts/normalize-item-sheets.py public/item-icons/sheets/item-sheet-0*-*.png",
+    "typecheck": "vue-tsc --noEmit",
+    "build": "vite build && vue-tsc -p tsconfig.build.json",
+    "preview": "vite preview",
+    "prepack": "npm run build"
   },
-  "dependencies": {
+  "peerDependencies": {
     "vue": "^3.4.0"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^5.0.0",
     "typescript": "^5.3.0",
     "vite": "^5.0.0",
+    "vue": "^3.4.0",
     "vue-tsc": "^3.3.6"
-  }
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "packageManager": "pnpm@9.12.3"
 }

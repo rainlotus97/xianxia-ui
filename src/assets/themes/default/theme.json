@@ -1,7 +1,7 @@
 {
   "name": "default",
   "version": "1.0.0",
-  "atlasPath": "/atlas-full-atlas-components-v1.png",
+  "atlasPath": "./atlas-full-atlas-components-v1.png",
   "atlasSize": {
     "width": 1254,
     "height": 1254

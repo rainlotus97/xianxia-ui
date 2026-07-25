@@ -76,6 +76,66 @@ export interface XTabItem {
   disabled?: boolean
 }
 
+/** 物品类型，图标资产按具体 item id 一对一绑定，不按类型复用。 */
+export type XItemCategory = 'weapon' | 'armor' | 'accessory' | 'pill' | 'herb' | 'material'
+
+export type XItemQuality = 'common' | 'fine' | 'rare' | 'epic' | 'legendary'
+
+export type XEquipmentSlot = 'weapon' | 'armor' | 'accessory1' | 'accessory2'
+
+export interface XItem {
+  id: string
+  name: string
+  category: XItemCategory
+  quality: XItemQuality
+  quantity?: number
+  level?: number
+  iconSrc?: string
+  iconSheet?: string
+  iconFrame?: { x: number; y: number; width: number; height: number; sheetWidth: number; sheetHeight: number }
+  assetKey?: string
+  assetPath?: string
+  /** 尚未接入位图时用于页面预览的语义占位，不作为正式资产。 */
+  placeholderGlyph?: string
+  description?: string
+  stats?: Record<string, string | number>
+  artPrompt?: string
+}
+
+export interface XEquipmentSlotState {
+  slot: XEquipmentSlot
+  label: string
+  item?: XItem
+  candidates?: XItem[]
+}
+
+export interface XCharacterStat {
+  key: string
+  label: string
+  value: string | number
+  bonus?: string | number
+  tone?: XTone
+}
+
+export interface XProgressionResource {
+  label: string
+  value: string | number
+  icon?: XIconName
+  tone?: XTone
+}
+
+export interface XUpgradeMaterial {
+  id: string
+  label: string
+  owned: number
+  required: number
+  iconSrc?: string
+  iconSheet?: string
+  iconFrame?: { x: number; y: number; width: number; height: number; sheetWidth: number; sheetHeight: number }
+  placeholderGlyph?: string
+  tone?: XTone
+}
+
 /** 9-slice 切片配置 */
 export interface SliceConfig {
   top: number

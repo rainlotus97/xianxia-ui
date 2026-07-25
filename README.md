@@ -19,7 +19,7 @@
 
 ```vue
 <script setup lang="ts">
-import { XActivityPanel, XAvatarFrame, XCultivationPanel, XPlayerHud, XTabBar, XTaskEntry } from '@xianxia/ui'
+import { XActivityPanel, XAvatarFrame, XCultivationPanel, XPlayerHud, XTabBar, XTaskEntry } from '@rainlotus97/ui'
 </script>
 
 <template>
@@ -111,6 +111,14 @@ import { XActivityPanel, XAvatarFrame, XCultivationPanel, XPlayerHud, XTabBar, X
 </XCultivationPanel>
 ```
 
+## 角色与物品面板
+
+新增的 `XInventoryPanel`、`XEquipmentPanel`、`XUpgradePanel` 和 `XItemArt` 用于组合背包、人物穿戴替换与法器升级流程。物品图不复用类型图标：每个物品都拥有独立的 `id`、`assetKey`、`assetPath` 和 `artPrompt`。
+
+当前内置 60 件故事物品目录，分为武器、防具、饰品、丹药、药草和材料六类，位于 [`src/assets/items/item-catalog.ts`](./src/assets/items/item-catalog.ts)。图像生成规范位于 [`ITEM_SHEET_PROMPTS.md`](./src/assets/items/ITEM_SHEET_PROMPTS.md)：每张 sprite sheet 固定 5×2 个物品格，每格 256×256，总尺寸 1280×512；生成完成后可直接通过 `iconSheet` 与 `iconFrame` 接入，或切成独立 PNG。
+
+正式物品图使用实体材质渲染，不使用线条图或 emoji 占位。当前 6 张透明 sprite sheet 已接入示例页；没有图像时，组件仍会显示语义占位字形，方便验证布局和交互。
+
 ## 项目结构
 
 ```
@@ -147,13 +155,13 @@ xianxia-ui/
 ### 安装依赖
 
 ```bash
-npm install
+pnpm install
 ```
 
 ### 启动开发服务器
 
 ```bash
-npm run dev
+pnpm dev
 ```
 
 访问 `http://localhost:5173/` 查看演示页面。
@@ -161,8 +169,19 @@ npm run dev
 ### 构建组件库
 
 ```bash
-npm run build
+pnpm build
 ```
+
+## 发布
+
+构建会先生成 `dist` 中的 ESM、CommonJS、CSS 和 TypeScript 声明文件，`prepack` 会自动执行构建：
+
+```bash
+pnpm pack --dry-run
+npm publish --access public
+```
+
+发布账号需要对 `@xianxia` scope 有权限。应用生产环境使用 semver 安装；组件库修改期间，应用可使用 `pnpm dev:ui` 直接读取兄弟目录源码进行 HMR。
 
 ## License
 
@@ -175,7 +194,7 @@ MIT License，详见 [LICENSE](./LICENSE)。
 ```vue
 <script setup>
 import { onMounted } from 'vue'
-import { useTheme } from '@xianxia/ui'
+import { useTheme } from '@rainlotus97/ui'
 
 const { loadTheme } = useTheme()
 
@@ -212,7 +231,7 @@ onMounted(async () => {
 </template>
 
 <script setup>
-import { XButton, XCard, XPanel } from '@xianxia/ui'
+import { XButton, XCard, XPanel } from '@rainlotus97/ui'
 
 const handleClick = () => {
   console.log('按钮被点击')
